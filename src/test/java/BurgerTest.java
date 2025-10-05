@@ -1,61 +1,95 @@
+package praktikum;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 import praktikum.Bun;
 import praktikum.Burger;
+import praktikum.Ingredient;
+import praktikum.IngredientType;
 
-import java.util.stream.Stream;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+class BurgerTest {
 
-public class BurgerTest {
-
-
-    @ParameterizedTest(name = "Булочка: {0}, цена: {1}")
-    @MethodSource("bunDataProvider")
-    void testSetBuns_SetsBunCorrectly(String name, float price) {
-        // Arrange
+    @Test
+    void testSetBuns() {
         Burger burger = new Burger();
-        Bun bun = new Bun(name,price);
+        Bun bun = new Bun("white bun", 100.0f);
 
-        // Act
         burger.setBuns(bun);
 
-        //Assert
-        assertEquals(bun, burger.bun , "Значение в переменной класса Bun и Burger успешно проставлены");
-
+        assertEquals(bun, burger.bun);
     }
 
     @Test
-    void testConstructorAndGettersIntegration() {
+    void testAddIngredient() {
+        Burger burger = new Burger();
+        Ingredient ingredient = new Ingredient(IngredientType.SAUCE, "hot sauce", 100.0f);
 
+        burger.addIngredient(ingredient);
+
+        assertTrue(burger.ingredients.contains(ingredient));
     }
 
+    @Test
+    void testRemoveIngredient() {
+        Burger burger = new Burger();
+        Ingredient ingredient = new Ingredient(IngredientType.SAUCE, "hot sauce", 100.0f);
+        burger.addIngredient(ingredient);
 
+        burger.removeIngredient(0);
 
-
-
-
-
-
-
-
-
-
-
-
-
-    private static Stream<Arguments> bunDataProvider() {
-        return Stream.of(
-                Arguments.of("white bun", 100.0f),           // нормальный случай
-                Arguments.of("black bun", 150.5f),           // дробная цена
-                Arguments.of("", 0.0f),                      // пустое название
-                Arguments.of("special bun with long name", 999.99f), // длинное название
-                Arguments.of(null, -10.0f)                   // негативный случай
-        );
+        assertFalse(burger.ingredients.contains(ingredient));
     }
 
+    @Test
+    void testGetPrice() {
+        // Используем моки
+        Bun mockBun = mock(Bun.class);
+        Ingredient mockIngredient = mock(Ingredient.class);
+
+        when(mockBun.getPrice()).thenReturn(100.0f);
+        when(mockIngredient.getPrice()).thenReturn(50.0f);
+
+        Burger burger = new Burger();
+        burger.setBuns(mockBun);
+        burger.addIngredient(mockIngredient);
+
+        float price = burger.getPrice();
+
+        assertEquals(250.0f, price, 0.001f); // (100 * 2) + 50
+        verify(mockBun).getPrice();
+        verify(mockIngredient).getPrice();
+    }
+
+    @Test
+    void testMoveIngredient() {
+        Burger burger = new Burger();
+        Ingredient sauce = new Ingredient(IngredientType.SAUCE, "sauce", 50.0f);
+        Ingredient cutlet = new Ingredient(IngredientType.FILLING, "cutlet", 100.0f);
+
+        burger.addIngredient(sauce);
+        burger.addIngredient(cutlet);
+
+        burger.moveIngredient(0, 1);
+
+        assertEquals(cutlet, burger.ingredients.get(0));
+        assertEquals(sauce, burger.ingredients.get(1));
+    }
+
+    @Test
+    void testGetReceipt() {
+        Burger burger = new Burger();
+        Bun bun = new Bun("black bun", 100.0f);
+        Ingredient ingredient = new Ingredient(IngredientType.SAUCE, "hot sauce", 50.0f);
+
+        burger.setBuns(bun);
+        burger.addIngredient(ingredient);
+
+        String receipt = burger.getReceipt();
+
+        assertTrue(receipt.contains("black bun"));
+        assertTrue(receipt.contains("hot sauce"));
+        assertTrue(receipt.contains("250")); // (100 * 2) + 50
+    }
 }
