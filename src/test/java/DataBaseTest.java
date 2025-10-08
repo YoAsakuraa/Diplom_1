@@ -1,11 +1,13 @@
-package praktikum;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
+import praktikum.Bun;
+import praktikum.Database;
+import praktikum.Ingredient;
+
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
-class DatabaseTest {
+class DataBaseTest {
 
     private Database database;
 

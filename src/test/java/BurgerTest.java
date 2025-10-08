@@ -1,6 +1,5 @@
-package praktikum;
-
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import praktikum.Bun;
 import praktikum.Burger;
 import praktikum.Ingredient;
@@ -11,85 +10,139 @@ import static org.mockito.Mockito.*;
 
 class BurgerTest {
 
+    private Burger burger;
+    private Bun mockBun;
+    private Ingredient mockSauce;
+    private Ingredient mockFilling;
+
+    @BeforeEach
+    void setUp() {
+        burger = new Burger();
+        mockBun = mock(Bun.class);
+        mockSauce = mock(Ingredient.class);
+        mockFilling = mock(Ingredient.class);
+
+
+        when(mockBun.getName()).thenReturn("test bun");
+        when(mockBun.getPrice()).thenReturn(100.0f);
+
+        when(mockSauce.getType()).thenReturn(IngredientType.SAUCE);
+        when(mockSauce.getName()).thenReturn("test sauce");
+        when(mockSauce.getPrice()).thenReturn(50.0f);
+
+        when(mockFilling.getType()).thenReturn(IngredientType.FILLING);
+        when(mockFilling.getName()).thenReturn("test filling");
+        when(mockFilling.getPrice()).thenReturn(75.0f);
+    }
+
     @Test
     void testSetBuns() {
-        Burger burger = new Burger();
-        Bun bun = new Bun("white bun", 100.0f);
-
-        burger.setBuns(bun);
-
-        assertEquals(bun, burger.bun);
+        burger.setBuns(mockBun);
+        assertEquals(mockBun, burger.bun);
     }
 
     @Test
     void testAddIngredient() {
-        Burger burger = new Burger();
-        Ingredient ingredient = new Ingredient(IngredientType.SAUCE, "hot sauce", 100.0f);
-
-        burger.addIngredient(ingredient);
-
-        assertTrue(burger.ingredients.contains(ingredient));
+        burger.addIngredient(mockSauce);
+        assertTrue(burger.ingredients.contains(mockSauce));
+        assertEquals(1, burger.ingredients.size());
     }
 
     @Test
     void testRemoveIngredient() {
-        Burger burger = new Burger();
-        Ingredient ingredient = new Ingredient(IngredientType.SAUCE, "hot sauce", 100.0f);
-        burger.addIngredient(ingredient);
-
+        burger.addIngredient(mockSauce);
         burger.removeIngredient(0);
-
-        assertFalse(burger.ingredients.contains(ingredient));
-    }
-
-    @Test
-    void testGetPrice() {
-        // Используем моки
-        Bun mockBun = mock(Bun.class);
-        Ingredient mockIngredient = mock(Ingredient.class);
-
-        when(mockBun.getPrice()).thenReturn(100.0f);
-        when(mockIngredient.getPrice()).thenReturn(50.0f);
-
-        Burger burger = new Burger();
-        burger.setBuns(mockBun);
-        burger.addIngredient(mockIngredient);
-
-        float price = burger.getPrice();
-
-        assertEquals(250.0f, price, 0.001f); // (100 * 2) + 50
-        verify(mockBun).getPrice();
-        verify(mockIngredient).getPrice();
+        assertTrue(burger.ingredients.isEmpty());
     }
 
     @Test
     void testMoveIngredient() {
-        Burger burger = new Burger();
-        Ingredient sauce = new Ingredient(IngredientType.SAUCE, "sauce", 50.0f);
-        Ingredient cutlet = new Ingredient(IngredientType.FILLING, "cutlet", 100.0f);
+        burger.addIngredient(mockSauce);
+        burger.addIngredient(mockFilling);
 
-        burger.addIngredient(sauce);
-        burger.addIngredient(cutlet);
+        // Изначальный порядок: [sauce, filling]
+        assertEquals(mockSauce, burger.ingredients.get(0));
+        assertEquals(mockFilling, burger.ingredients.get(1));
 
         burger.moveIngredient(0, 1);
 
-        assertEquals(cutlet, burger.ingredients.get(0));
-        assertEquals(sauce, burger.ingredients.get(1));
+        // После перемещения: [filling, sauce]
+        assertEquals(mockFilling, burger.ingredients.get(0));
+        assertEquals(mockSauce, burger.ingredients.get(1));
+    }
+
+    @Test
+    void testGetPrice() {
+        burger.setBuns(mockBun);
+        burger.addIngredient(mockSauce);
+        burger.addIngredient(mockFilling);
+
+        float price = burger.getPrice();
+
+        // (100 * 2) + 50 + 75 = 325
+        assertEquals(325.0f, price, 0.001f);
+
+        // Проверяем взаимодействия
+        verify(mockBun, times(1)).getPrice();
+        verify(mockSauce).getPrice();
+        verify(mockFilling).getPrice();
+    }
+
+    @Test
+    void testGetPriceWithOnlyBun() {
+        burger.setBuns(mockBun);
+
+        float price = burger.getPrice();
+
+        assertEquals(200.0f, price, 0.001f); // 100 * 2
+        verify(mockBun, times(1)).getPrice();
     }
 
     @Test
     void testGetReceipt() {
-        Burger burger = new Burger();
-        Bun bun = new Bun("black bun", 100.0f);
-        Ingredient ingredient = new Ingredient(IngredientType.SAUCE, "hot sauce", 50.0f);
-
-        burger.setBuns(bun);
-        burger.addIngredient(ingredient);
+        burger.setBuns(mockBun);
+        burger.addIngredient(mockSauce);
 
         String receipt = burger.getReceipt();
 
-        assertTrue(receipt.contains("black bun"));
-        assertTrue(receipt.contains("hot sauce"));
-        assertTrue(receipt.contains("250")); // (100 * 2) + 50
+        assertAll(
+                () -> assertTrue(receipt.contains("test bun")),
+                () -> assertTrue(receipt.contains("test sauce")),
+                () -> assertTrue(receipt.contains("sauce")),
+                () -> assertTrue(receipt.contains("250")),
+                () -> assertTrue(receipt.contains("Price:"))
+        );
+    }
+
+    @Test
+    void testGetReceiptWithMultipleIngredients() {
+        burger.setBuns(mockBun);
+        burger.addIngredient(mockSauce);
+        burger.addIngredient(mockFilling);
+
+        String receipt = burger.getReceipt();
+
+        assertAll(
+                () -> assertTrue(receipt.contains("test bun")),
+                () -> assertTrue(receipt.contains("test sauce")),
+                () -> assertTrue(receipt.contains("test filling")),
+                () -> assertTrue(receipt.contains("sauce")),
+                () -> assertTrue(receipt.contains("filling")),
+                () -> assertTrue(receipt.contains("325,0"))
+        );
+    }
+
+    @Test
+    void testRemoveIngredientInvalidIndex() {
+        assertThrows(IndexOutOfBoundsException.class, () ->
+                burger.removeIngredient(0));
+    }
+
+    @Test
+    void testMoveIngredientInvalidIndex() {
+        burger.addIngredient(mockSauce);
+
+        assertThrows(IndexOutOfBoundsException.class, () ->
+                burger.moveIngredient(0, 2));
     }
 }
